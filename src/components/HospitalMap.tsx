@@ -1,12 +1,14 @@
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../theme';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Map, Camera, Marker } from '@maplibre/maplibre-react-native';
 import { getCurrentLocation } from '../functions/requestLocation';
 import { useState, useRef, useEffect } from 'react';
+import { fetchNearbyHospitals } from '../functions/fetchHospitals';
 
 import type { CameraRef } from '@maplibre/maplibre-react-native';
+import type { Hospital } from '../functions/fetchHospitals';
 
 function HospitalMap() {
 
@@ -16,37 +18,63 @@ function HospitalMap() {
 
   const cameraRef = useRef<CameraRef>(null);
 
-  const hospitals = [
-    { id: "h1", name: "Sample Hospital", lat: 13.7565, lng: 121.0583 },
-    { id: "h2", name: "Sample Clinic", lat: 13.77, lng: 121.07 },
-  ];
+  const [hospitals, setHospitals] = useState<Hospital[]>([
+    {id: 'home', name: 'You', lat: 0, lng: 0},
+  ]);
 
+  // Fetch user's current coordinates
   useEffect(() => {
-    
     let cancelled = false;
 
     async function requestLocation() {
-    const position = await getCurrentLocation();
+      const position = await getCurrentLocation();
 
-    if (cancelled || !position) return;
-    
-    const { latitude, longitude } = position.coords;
+      if (cancelled || !position) return;
 
-    setCoords({longitude, latitude});
+      const { latitude, longitude } = position.coords;
 
-    cameraRef.current?.flyTo({
-      center: [longitude, latitude],
-      zoom: 12
-    })
-  }
+      setCoords({ longitude, latitude });
 
-  requestLocation();
+      // Find the first index of hospitals (current coordinate of user) and update lat and lng
+      // to pin where the user is on the map.
+      setHospitals((prev) => 
+        prev.map((hospital) => 
+          hospital.id === "home" ? { ...hospital, lat: latitude, lng: longitude } : hospital
+        )
+      )
+    }
 
-  // If the user leaves this screen before GPS responds, cancel async function
-  return () => {
-    cancelled = true;
-  };
+    requestLocation();
+
+      // If the user leaves this screen before GPS responds, cancel async function
+      return () => {
+        cancelled = true;
+      };
   }, []);
+
+  // Move camera to user's current coordinate and fetch all nearby hospitals
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!coords) return;
+
+    // Move camera to user's current coordinates.
+    cameraRef.current?.flyTo({
+      center: [coords.longitude, coords.latitude],
+      zoom: 14,
+      duration: 1000,
+    });
+  
+    // With the current coordinates of the user, fetch all nearby hospitals via Overpass API
+    fetchNearbyHospitals(coords?.latitude as number, coords?.longitude as number)
+    .then((list) => !cancelled && setHospitals(list))
+    .catch((error) => console.warn("Hospital fetch failed! ", error));
+
+    // If the user leaves this screen before GPS responds, cancel async function
+    return () => {
+      cancelled = true;
+    };
+  }, [hospitals]);
     
     return (
         <ScrollView style={styles.appContainer}>
@@ -71,7 +99,6 @@ function HospitalMap() {
         <View style={styles.sectionContainer}>
             <Map style={styles.map} mapStyle="https://tiles.openfreemap.org/styles/liberty">
                 <Camera ref={cameraRef} initialViewState={{ center: [121.0583, 13.7565], zoom: 12 }} />
-
                 {
                   hospitals.map((hospital) => (
                     <Marker key={hospital.id} lngLat={[hospital.lng, hospital.lat]}>
@@ -81,6 +108,19 @@ function HospitalMap() {
                 }
             </Map>
         </View>
+
+        <ScrollView style={styles.sectionContainer}>
+          {
+            hospitals.map((hospital) => (
+              <Pressable style={styles.locationContainer} onPress={() => {}} key={hospital.id}>
+                  <Text style={{ fontSize: 15, fontWeight: 700, }}>{hospital.name}</Text>
+                  <View style={styles.backButton}>
+                    <ChevronRight size={24} color={colors.primary} />
+                  </View>
+              </Pressable>
+            ))
+          }
+        </ScrollView>
 
         </ScrollView>
     )
@@ -93,7 +133,7 @@ const styles = StyleSheet.create({
     marginVertical: 15,
     flexDirection: "row", 
     alignItems: "center",
-    gap: 12, 
+    gap: 12,
   },
 
   headerText: { 
@@ -134,6 +174,17 @@ const styles = StyleSheet.create({
     flex: 1,
     marginVertical: 10,
     padding: 8,
+  },
+
+  locationContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    marginVertical: 10,
+    padding: 8,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E11D48",
+    borderRadius: 10,
   },
 
   pressedBtn: {
