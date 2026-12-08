@@ -21,28 +21,7 @@ export default async function loadCache(): Promise<HospitalCache | null> {
     }
 }
 
-export async function loadHospitals(lat: number, lng: number): Promise<Hospital[]> {
-    const cache = await loadCache();
-
-    const isFresh = cache && Date.now() - cache.fetchedAt < MAX_AGE_MS && distanceKm(lat, lng, cache.lat, cache.lng) < REFETCH_DISTANCE_KM;
-
-    if (isFresh) {
-        console.log("Using cached hospitals");
-        return cache.hospitals;
-    }
-
-    try {
-        const hospitals = await fetchNearbyHospitals(lat, lng, FETCH_RADUIS_M);
-        await saveCache({ lat, lng, fetchedAt: Date.now(), hospitals });
-        console.log("Fetched and saved hospitals to cache");
-        return hospitals;
-    } catch (error) {
-        console.error("Failed to fetch hospitals:", error);
-        return cache?.hospitals ?? [];
-    }
-}
-
-async function saveCache(cache: HospitalCache) {
+export async function saveCache(cache: HospitalCache) {
     try {
         await storage.setItem(CACHE_KEY, JSON.stringify(cache));
     } catch {

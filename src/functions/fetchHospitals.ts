@@ -35,7 +35,12 @@ export async function fetchNearbyHospitals(
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: `data=${encodeURIComponent(query)}`,
   });
-  if (!response.ok) throw new Error(`Overpass error ${response.status}`);
+  
+  if (!response.ok) {
+  const text = await response.text();
+  console.warn("Overpass", response.status, text.slice(0, 300));
+  throw new Error(`Overpass error ${response.status}`);
+}
 
   const data = await response.json() as OverpassResponse;
 
