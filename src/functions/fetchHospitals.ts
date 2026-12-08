@@ -17,7 +17,7 @@ export type Hospital = { id: string; name: string; lat: number; lng: number };
 export async function fetchNearbyHospitals(
   lat: number,
   lng: number,
-  radiusMeters = 10000
+  radiusMeters = 5000
 ): Promise<Hospital[]> {
     // Send query to Overpass API to fetch hospital coordinates near user.
   const query = `
