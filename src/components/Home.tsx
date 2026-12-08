@@ -3,9 +3,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { StaticScreenProps } from '@react-navigation/native';
 import { useRef, useState } from 'react';
 import { colors } from '../theme.ts';
-import { Phone, Hospital, Heart } from 'lucide-react-native';
+import { Phone, Hospital, Heart, ChevronRight, Bell } from 'lucide-react-native';
 
-type Props = StaticScreenProps<{ full_name: string }>;
+type Props = StaticScreenProps<{ full_name: string } | undefined>;
 
 function Home({ route }: Props) {
 
@@ -93,14 +93,14 @@ function Home({ route }: Props) {
         </View>
 
         <View style={styles.tiles}>
-          <Pressable style={styles.tile} onPress={() => navigation.navigate("HospitalMap")}>
+          <Pressable style={styles.tile} onPress={() => navigation.navigate('Main', { screen: 'HospitalMap' })}>
             <View style={styles.tileIcon}>
               <Hospital color="#FFFFFF" size={24} />
             </View>
             <Text style={styles.tileTitle}>Nearest Hospital</Text>
             <Text style={styles.tileSub}>Works offline</Text>
           </Pressable>
-          <Pressable style={styles.tile} onPress={() => {}}>
+          <Pressable style={styles.tile} onPress={() => {navigation.navigate('Main', { screen: 'FirstAid' })}}>
             <View style={styles.tileIcon}>
               <Heart color="#FFFFFF" size={24} />
             </View>
@@ -108,13 +108,67 @@ function Home({ route }: Props) {
             <Text style={styles.tileSub}>Step by step</Text>
           </Pressable>
         </View>
-        
+          {/* LIST ROWS */}
+          <Pressable
+            style={styles.row}
+            onPress={() => navigation.navigate('Main', { screen: 'Contacts', params: { full_name: route.params?.full_name as string } })}
+          >
+            <View style={styles.rowIcon}>
+              <Phone size={18} color={colors.teal} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Contacts</Text>
+              <Text style={styles.rowSub}>911 and barangay</Text>
+            </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </Pressable>
+
+          <Pressable
+            style={styles.row}
+            onPress={() =>
+              Alert.alert('Saved Requests', 'The Saved Requests feature is not yet available.')
+            }
+          >
+            <View style={styles.rowIcon}>
+              <Bell size={18} color={colors.teal} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Saved Requests</Text>
+              <Text style={styles.rowSub}>Your request history</Text>
+            </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </Pressable>
         </ScrollView>
     );
 }
 
 
 const styles = StyleSheet.create({
+
+    row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.tealSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  rowTitle: { fontSize: 14, fontWeight: '600', color: colors.navy },
+  rowSub: { fontSize: 12, color: colors.muted },
+
 
   header: { minHeight: 64, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   brand: { fontSize: 24, fontWeight: "800", color: colors.navy },

@@ -9,10 +9,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, EyeOff, Eye } from 'lucide-react-native';
 import { colors } from '../theme';
 import React, { useState } from 'react';
 
@@ -34,6 +35,7 @@ function Login() {
     password: '',
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -71,9 +73,7 @@ function Login() {
         );
       }
 
-      navigation.navigate('Home', {
-        full_name: data?.full_name ?? '',
-      });
+      navigation.navigate('Main', { screen: 'Home', params: { full_name: data?.full_name ?? '' }});
     } catch (error) {
       setError(
         (error as Error).message || 'Unable to log in. Please try again.',
@@ -112,7 +112,7 @@ function Login() {
         </Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Email address</Text>
+          <Text style={styles.label}>Email</Text>
           <TextInput
             value={input.email}
             onChangeText={(text) =>
@@ -127,19 +127,31 @@ function Login() {
           />
         </View>
 
-        <View style={styles.field}>
+        <View style={styles.passwordContainer}>
           <Text style={styles.label}>Password</Text>
           <TextInput
             value={input.password}
             onChangeText={(text) =>
               setInput({ ...input, password: text })
             }
-            secureTextEntry
+            secureTextEntry={!showPassword}
             autoCapitalize="none"
             placeholder="Enter your password"
             placeholderTextColor={colors.muted}
-            style={styles.input}
+            style={styles.passwordInput}
           />
+
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              style={styles.eyeButton}
+              activeOpacity={0.7}
+            >
+              {showPassword ? (
+                <EyeOff size={20} color={colors.muted} />
+              ) : (
+                <Eye size={20} color={colors.muted} />
+              )}
+            </TouchableOpacity>
         </View>
 
         {error ? (
@@ -172,7 +184,7 @@ function Login() {
 
         <Pressable
           onPress={() =>
-            navigation.navigate('Home', { full_name: 'Guest' })
+            navigation.navigate('Main', { screen: 'Home', params: { full_name: 'Guest' } })
           }
         >
           <Text style={styles.guest}>Continue as guest</Text>
@@ -187,6 +199,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+
+  passwordContainer: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE3E8',
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    marginVertical: 16,
+  },
+
+  passwordInput: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 14,
+    color: colors.navy,
+  },
+
+  eyeButton: {
+    padding: 4,
+  },
+
   content: {
     flexGrow: 1,
     padding: 24,
@@ -223,6 +258,11 @@ const styles = StyleSheet.create({
   field: {
     gap: 7,
     marginBottom: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
   },
   label: {
     fontSize: 12,
@@ -231,8 +271,6 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DCE3E8',
     borderRadius: 12,
     padding: 14,
     fontSize: 14,

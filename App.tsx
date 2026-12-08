@@ -1,11 +1,19 @@
 import { createStaticNavigation, type StaticParamList } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Welcome from './src/components/Welcome';
 import Home from './src/components/Home';
 import Login from './src/components/Login';
 import Register from './src/components/Register';
 import Profile from './src/components/Profile';
 import HospitalMap from './src/components/HospitalMap';
+import FirstAid from './src/components/FirstAid';
+import Contacts from './src/components/Contacts';
+import BottomNav from './src/components/BottomNav';
+import EditProfile from './src/components/EditProfile';
+import ChangePassword from './src/components/ChangePassword';
+import MedicalInfo from './src/components/MedicalInfo';
+import Language from './src/components/Language';
 
 function App() {
   return (
@@ -13,15 +21,40 @@ function App() {
   );
 }
 
+const MainTabs = createBottomTabNavigator({
+  tabBar: (props) => <BottomNav {...props} />,
+  screenOptions: { headerShown: false },
+  screens: {
+    Home: Home,
+    HospitalMap: HospitalMap,
+    FirstAid: FirstAid,
+    Contacts: Contacts,
+  },
+});
+
+const SettingsTabs = createNativeStackNavigator({
+  initialRouteName: 'Profile',
+  screens: {
+    Profile: Profile,
+    EditProfile: EditProfile,
+    ChangePassword: ChangePassword,
+    MedicalInfo: MedicalInfo,
+    Language: Language,
+  },
+  screenOptions: {
+    headerShown: false,
+  },
+})
+
 const RootStack = createNativeStackNavigator({
   initialRouteName: 'Welcome',
   screens: {
     Welcome: Welcome,
-    Home: Home,
     Register: Register,
     Login: Login,
     Profile: Profile,
-    HospitalMap: HospitalMap,
+    Main: MainTabs,
+    Settings: SettingsTabs,
   },
   screenOptions: {
     headerShown: false,
