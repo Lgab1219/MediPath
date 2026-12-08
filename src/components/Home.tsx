@@ -151,7 +151,7 @@ function Home({ route }: Props) {
           {/* LIST ROWS */}
           <Pressable
             style={styles.row}
-            onPress={() => Alert.alert('Contacts', 'The Contacts feature is not yet available.')}
+            onPress={() => navigation.navigate('Contacts', { full_name: fullName })}
           >
             <View style={styles.rowIcon}>
               <Phone size={18} color={colors.teal} />

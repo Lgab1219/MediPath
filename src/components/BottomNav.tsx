@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpen, HospitalIcon, Home as HomeIcon, Phone } from 'lucide-react-native';
@@ -26,7 +27,6 @@ const SCREEN_NAME: Record<NavTab, string> = {
   Contacts: 'Contacts',
 };
 
-// One bottom navigation bar shared by every main screen (Figma: Bottom Nav).
 export default function BottomNav({ active, fullName = 'User' }: Props) {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -34,27 +34,27 @@ export default function BottomNav({ active, fullName = 'User' }: Props) {
   function go(tab: NavTab) {
     if (tab === active) return;
 
-    if (tab === 'Contacts') {
-      // TODO: replace with navigation once the Contacts screen exists.
-      Alert.alert('Contacts', 'The Contacts feature is not yet available.');
-      return;
-    }
-
     const params = { full_name: fullName };
-    // Tabs behave like top-level pages: Home is always at the bottom of the stack,
-    // so the back button never piles up screens.
+
     const routes =
       tab === 'Home'
         ? [{ name: 'Home', params }]
-        : [{ name: 'Home', params }, { name: SCREEN_NAME[tab], params }];
+        : [
+            { name: 'Home', params },
+            { name: SCREEN_NAME[tab], params },
+          ];
 
-    navigation.reset({ index: routes.length - 1, routes });
+    navigation.reset({
+      index: routes.length - 1,
+      routes,
+    });
   }
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
       {TABS.map(({ key, label, icon: Icon }) => {
         const isActive = key === active;
+
         return (
           <Pressable
             key={key}
@@ -64,8 +64,13 @@ export default function BottomNav({ active, fullName = 'User' }: Props) {
             onPress={() => go(key)}
             style={styles.item}
           >
-            <Icon size={24} color={isActive ? colors.primary : colors.muted} />
-            <Text style={isActive ? styles.active : styles.text}>{label}</Text>
+            <Icon
+              size={24}
+              color={isActive ? colors.primary : colors.muted}
+            />
+            <Text style={isActive ? styles.active : styles.text}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}
@@ -82,7 +87,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  active: { fontSize: 12, fontWeight: '600', color: colors.primary },
-  text: { fontSize: 12, fontWeight: '500', color: colors.muted },
+  item: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  active: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  text: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.muted,
+  },
 });

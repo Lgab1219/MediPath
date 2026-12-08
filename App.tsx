@@ -8,6 +8,11 @@ import Profile from './src/components/Profile';
 import HospitalMap from './src/components/HospitalMap';
 import FirstAid from './src/components/FirstAid';
 import RouteScreen from './src/components/Route';
+import Contacts from './src/components/Contacts';
+import EditProfile from './src/components/EditProfile';
+import ChangePassword from './src/components/ChangePassword';
+import MedicalInfo from './src/components/MedicalInfo';
+import Language from './src/components/Language';
 
 function App() {
   return (
@@ -23,9 +28,14 @@ const RootStack = createNativeStackNavigator({
     Register: Register,
     Login: Login,
     Profile: Profile,
+    EditProfile,
+    ChangePassword,
+    MedicalInfo,
+    Language,
     HospitalMap: HospitalMap,
     FirstAid: FirstAid,
     Route: RouteScreen,
+    Contacts: Contacts,
   },
   screenOptions: {
     headerShown: false,
