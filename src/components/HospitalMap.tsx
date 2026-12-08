@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Map, Camera, Marker } from '@maplibre/maplibre-react-native';
 import { getCurrentLocation } from '../functions/requestLocation';
 import { useState, useRef, useEffect } from 'react';
-import { fetchNearbyHospitals } from '../functions/fetchHospitals';
+import loadCache, { loadHospitals } from '../functions/loadCache';
 
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import type { Hospital } from '../functions/fetchHospitals';
@@ -22,7 +22,16 @@ function HospitalMap() {
     {id: 'home', name: 'You', lat: 0, lng: 0},
   ]);
 
-  // Fetch user's current coordinates
+  // 1. Show cached pins instantly, before GPS responds
+useEffect(() => {
+  let cancelled = false;
+  loadCache().then((cache) => {
+    if (!cancelled && cache) setHospitals(cache.hospitals);
+  });
+  return () => { cancelled = true; };
+}, []);
+
+  // 2. Fetch user's current coordinates
   useEffect(() => {
     let cancelled = false;
 
@@ -52,7 +61,7 @@ function HospitalMap() {
       };
   }, []);
 
-  // Move camera to user's current coordinate and fetch all nearby hospitals
+  // 3. Move camera to user's current coordinate and fetch all nearby hospitals
   useEffect(() => {
     let cancelled = false;
 
@@ -64,17 +73,24 @@ function HospitalMap() {
       zoom: 14,
       duration: 1000,
     });
-  
-    // With the current coordinates of the user, fetch all nearby hospitals via Overpass API
-    fetchNearbyHospitals(coords?.latitude as number, coords?.longitude as number)
-    .then((list) => !cancelled && setHospitals(list))
-    .catch((error) => console.warn("Hospital fetch failed! ", error));
 
     // If the user leaves this screen before GPS responds, cancel async function
     return () => {
       cancelled = true;
     };
-  }, [hospitals]);
+  }, [coords]);
+
+  // 4. Load hospitals (cache or network) when coords arrive
+useEffect(() => {
+  if (!coords) return;
+  let cancelled = false;
+
+  loadHospitals(coords.latitude, coords.longitude).then((list) => {
+    if (!cancelled) setHospitals(list);
+  });
+
+  return () => { cancelled = true; };
+}, [coords]);
     
     return (
         <ScrollView style={styles.appContainer}>
