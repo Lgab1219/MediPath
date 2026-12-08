@@ -6,6 +6,8 @@ import Login from './src/components/Login';
 import Register from './src/components/Register';
 import Profile from './src/components/Profile';
 import HospitalMap from './src/components/HospitalMap';
+import FirstAid from './src/components/FirstAid';
+import RouteScreen from './src/components/Route';
 
 function App() {
   return (
@@ -22,6 +24,8 @@ const RootStack = createNativeStackNavigator({
     Login: Login,
     Profile: Profile,
     HospitalMap: HospitalMap,
+    FirstAid: FirstAid,
+    Route: RouteScreen,
   },
   screenOptions: {
     headerShown: false,

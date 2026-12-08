@@ -9,12 +9,13 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft } from 'lucide-react-native';
 import { colors } from '../theme';
 import React, { useState } from 'react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native';
 
 interface UserInput {
   email: string;
@@ -26,14 +27,14 @@ interface ApiError {
   error?: string;
 }
 
-const API_URL = 'http://192.168.1.11:3000';
+const API_URL = 'http://192.168.1.9:3000';
 
 function Login() {
   const [input, setInput] = useState<UserInput>({
     email: '',
     password: '',
   });
-
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -129,17 +130,32 @@ function Login() {
 
         <View style={styles.field}>
           <Text style={styles.label}>Password</Text>
-          <TextInput
-            value={input.password}
-            onChangeText={(text) =>
-              setInput({ ...input, password: text })
-            }
-            secureTextEntry
-            autoCapitalize="none"
-            placeholder="Enter your password"
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-          />
+
+          <View style={styles.passwordContainer}>
+            <TextInput
+              value={input.password}
+              onChangeText={(text) =>
+                setInput({ ...input, password: text })
+              }
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              placeholder="Enter your password"
+              placeholderTextColor={colors.muted}
+              style={styles.passwordInput}
+            />
+
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              style={styles.eyeButton}
+              activeOpacity={0.7}
+            >
+              {showPassword ? (
+                <EyeOff size={20} color={colors.muted} />
+              ) : (
+                <Eye size={20} color={colors.muted} />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         {error ? (
@@ -191,6 +207,26 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: 24,
     paddingBottom: 30,
+  },
+  passwordContainer: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE3E8',
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+  },
+
+  passwordInput: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 14,
+    color: colors.navy,
+  },
+
+  eyeButton: {
+    padding: 4,
   },
   back: {
     width: 40,
