@@ -1,99 +1,94 @@
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { colors } from '../theme';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { Map, Camera, Marker } from '@maplibre/maplibre-react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, FlatList } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { colors, radius } from '../theme';
+import { ChevronLeft, ChevronRight, Download, HospitalIcon, MapPin, Plus } from 'lucide-react-native';
+import { Map as MapLibreMap, Camera, Marker } from '@maplibre/maplibre-react-native';
 import { getCurrentLocation } from '../functions/requestLocation';
 import { useState, useRef, useEffect } from 'react';
-import loadCache, { loadHospitals } from '../functions/loadCache';
+import { fetchNearbyHospitals } from '../functions/fetchHospitals';
+import loadCache, { saveCache } from '../functions/loadCache';
 
-import type { CameraRef } from '@maplibre/maplibre-react-native';
+import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import type { Hospital } from '../functions/fetchHospitals';
+
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ConnectivityPill from './ConnectivityPill';
+
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const CACHE_KEY = "hospitals:cache";
 
 function HospitalMap() {
 
-  const [ coords, setCoords ] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
 
   const navigation = useNavigation();
 
   const cameraRef = useRef<CameraRef>(null);
+  const mapRef = useRef<MapRef>(null);
 
-  const [hospitals, setHospitals] = useState<Hospital[]>([
-    {id: 'home', name: 'You', lat: 0, lng: 0},
-  ]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // 1. Show cached pins instantly, before GPS responds
-useEffect(() => {
-  let cancelled = false;
-  loadCache().then((cache) => {
-    if (!cancelled && cache) setHospitals(cache.hospitals);
-  });
-  return () => { cancelled = true; };
-}, []);
+  async function onFindHospitals() {
+    if (!coords || loading) return; // no coords yet, or a request is already running
 
-  // 2. Fetch user's current coordinates
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await fetchNearbyHospitals(coords.latitude, coords.longitude, 5000);
+      if (list.length === 0) {
+        setError("No hospitals found within 5 km.");
+      } else {
+        setHospitals(list);
+        saveCache({ lat: coords.latitude, lng: coords.longitude, fetchedAt: Date.now(), hospitals: list });
+        console.log("Fetched and saved hospitals to cache");
+      }
+    } catch (e) {
+      console.warn("Hospital fetch failed", e);
+      setError("Couldn't load hospitals. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Get location once
   useEffect(() => {
     let cancelled = false;
-
-    async function requestLocation() {
+    (async () => {
       const position = await getCurrentLocation();
-
+      console.log("position:", position?.coords);
       if (cancelled || !position) return;
+      setCoords({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
 
-      const { latitude, longitude } = position.coords;
+      const cache = await loadCache();
 
-      setCoords({ longitude, latitude });
-
-      // Find the first index of hospitals (current coordinate of user) and update lat and lng
-      // to pin where the user is on the map.
-      setHospitals((prev) => 
-        prev.map((hospital) => 
-          hospital.id === "home" ? { ...hospital, lat: latitude, lng: longitude } : hospital
-        )
-      )
-    }
-
-    requestLocation();
-
-      // If the user leaves this screen before GPS responds, cancel async function
-      return () => {
-        cancelled = true;
-      };
+      if (!cache) {
+        console.log("No hospitals saved offline");
+        return;
+      } else {
+        setHospitals(cache.hospitals);
+        console.log("Loaded hospitals from cache");
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
-  // 3. Move camera to user's current coordinate and fetch all nearby hospitals
+  // Move the camera once
   useEffect(() => {
-    let cancelled = false;
-
     if (!coords) return;
-
-    // Move camera to user's current coordinates.
     cameraRef.current?.flyTo({
       center: [coords.longitude, coords.latitude],
       zoom: 14,
       duration: 1000,
     });
-
-    // If the user leaves this screen before GPS responds, cancel async function
-    return () => {
-      cancelled = true;
-    };
   }, [coords]);
-
-  // 4. Load hospitals (cache or network) when coords arrive
-useEffect(() => {
-  if (!coords) return;
-  let cancelled = false;
-
-  loadHospitals(coords.latitude, coords.longitude).then((list) => {
-    if (!cancelled) setHospitals(list);
-  });
-
-  return () => { cancelled = true; };
-}, [coords]);
     
     return (
-        <ScrollView style={styles.appContainer}>
+        <View style={styles.appContainer}>
 
         <View style={styles.header}>
           <Pressable
@@ -112,37 +107,140 @@ useEffect(() => {
 
         </View>
 
-        <View style={styles.sectionContainer}>
-            <Map style={styles.map} mapStyle="https://tiles.openfreemap.org/styles/liberty">
-                <Camera ref={cameraRef} initialViewState={{ center: [121.0583, 13.7565], zoom: 12 }} />
-                {
-                  hospitals.map((hospital) => (
-                    <Marker key={hospital.id} lngLat={[hospital.lng, hospital.lat]}>
-                      <View style={styles.pin} />
-                    </Marker>
-                  ))
-                }
-            </Map>
+        <View style={styles.mapContainer}>
+          <MapLibreMap style={styles.map} mapStyle="https://tiles.openfreemap.org/styles/liberty" ref={mapRef}>
+            <Camera ref={cameraRef} initialViewState={{ center: [121.0583, 13.7565], zoom: 12 }} />
+
+            {coords && (
+              <Marker lngLat={[coords.longitude, coords.latitude]}>
+                <View style={styles.youPin} />
+              </Marker>
+            )}
+
+            {hospitals.map((h) => (
+              <Marker key={h.id} lngLat={[h.lng, h.lat]}>
+                <View style={styles.pin} />
+              </Marker>
+            ))}
+          </MapLibreMap>
         </View>
 
-        <ScrollView style={styles.sectionContainer}>
-          {
-            hospitals.map((hospital) => (
-              <Pressable style={styles.locationContainer} onPress={() => {}} key={hospital.id}>
-                  <Text style={{ fontSize: 15, fontWeight: 700, }}>{hospital.name}</Text>
-                  <View style={styles.backButton}>
-                    <ChevronRight size={24} color={colors.primary} />
-                  </View>
-              </Pressable>
-            ))
-          }
-        </ScrollView>
+        <View style={styles.sectionContainer}>
+          <Pressable onPress={onFindHospitals} style={styles.retryBtn}>
+            <Text>Search Nearby Hospitals</Text>
+          </Pressable>
+                    {hospitals ? (
+            <Text style={styles.count}>
+              {hospitals.length} {hospitals.length === 1 ? 'facility' : 'facilities'} found
+            </Text>
+          ) : null}
+          {loading && !hospitals && <Text style={styles.statusText}>Finding nearby hospitals...</Text>}
+          {!coords && !error && !hospitals && <Text style={styles.statusText}>Waiting for your location...</Text>}
+          {!loading && !error && coords && !hospitals && (
+            <Text style={styles.statusText}>No hospitals found within 10 km of your location.</Text>
+          )}
+          {!!error && !hospitals && <Text style={styles.errorText}>{error}</Text>}
+          {!!error && hospitals && (
+            <Text style={styles.statusText}>Showing your last saved results. Couldn't refresh right now.</Text>
+          )}
+          {(!!error || (!loading && coords && !hospitals)) && (
+            <Pressable onPress={() => {}} style={styles.retryBtn}>
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+          )}
+          <FlatList
+            style={styles.list}
+            data={hospitals}
+            keyExtractor={(h) => h.id}
+            renderItem={({ item }) => (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {}}
+                style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+              >
+                <View style={styles.iconBox}>
+                  <HospitalIcon size={26} color={colors.primary} />
+                </View>
 
-        </ScrollView>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <View style={styles.chips}>
+                    <View style={styles.distanceChip}>
+                      <MapPin size={12} color={colors.teal} />
+                    </View>
+                  </View>
+                </View>
+
+                <ChevronRight size={20} color={colors.muted} />
+              </Pressable>
+            )}
+          />
+        </View>
+
+        </View>
     )
 }
 
 const styles = StyleSheet.create({
+  count: { fontSize: 13, fontWeight: '600', color: colors.muted },
+
+  statusText: { fontSize: 12, color: colors.muted },
+
+  errorText: { fontSize: 12, color: '#D92D20', marginVertical: 12 },
+
+  retryBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    marginVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.tealSoft,
+  },
+  retryText: { fontSize: 12, fontWeight: '700', color: colors.teal },
+
+  name: { fontSize: 15, fontWeight: '600', color: colors.navy },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  distanceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: colors.tealSoft,
+  },
+
+  distanceText: { fontSize: 12, fontWeight: '600', color: colors.teal },
+
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  iconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  youPin: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#2563EB", // blue, to tell it apart from hospital pins
+    borderWidth: 2,
+    borderColor: "white",
+  },
+
   header: { 
     minHeight: 64, 
     paddingHorizontal: 4, 
@@ -150,6 +248,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", 
     alignItems: "center",
     gap: 12,
+    zIndex: 2,
   },
 
   headerText: { 
@@ -172,9 +271,17 @@ const styles = StyleSheet.create({
   },
 
   map: { 
+    flex: 1
+  },
+
+  list: {
     flex: 1,
-    width: 305,
-    height: 200,
+  },
+
+  mapContainer: { 
+    height: 320,
+    overflow: "hidden",
+    zIndex: 1,
   },
 
   pin: {
