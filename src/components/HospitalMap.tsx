@@ -1,7 +1,7 @@
-import { View, Text, StyleSheet, Pressable, ScrollView, FlatList } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { colors, radius } from '../theme';
-import { ChevronLeft, ChevronRight, Download, HospitalIcon, MapPin, Plus } from 'lucide-react-native';
+import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { colors } from '../theme';
+import { ChevronLeft, ChevronRight, HospitalIcon, MapPin } from 'lucide-react-native';
 import { Map as MapLibreMap, Camera, Marker } from '@maplibre/maplibre-react-native';
 import { getCurrentLocation } from '../functions/requestLocation';
 import { useState, useRef, useEffect } from 'react';
@@ -11,11 +11,10 @@ import loadCache, { saveCache } from '../functions/loadCache';
 import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import type { Hospital } from '../functions/fetchHospitals';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ConnectivityPill from './ConnectivityPill';
-
+/*
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const CACHE_KEY = "hospitals:cache";
+*/
 
 function HospitalMap() {
 
@@ -86,7 +85,17 @@ function HospitalMap() {
       duration: 1000,
     });
   }, [coords]);
-    
+
+  function onHospitalPress(hospital: Hospital,) {
+    if (!hospital) return;
+
+    console.log("Navigating to HospitalRouteInfo for hospital:", hospital.name);
+    console.log("Hospital details (lat & lng):", hospital.lat, hospital.lng);
+    console.log("User coordinates (lat & lng):", coords?.latitude, coords?.longitude);
+
+    navigation.navigate("HospitalRouteInfo", { hospital, coords: coords ?? null });
+  }
+
     return (
         <View style={styles.appContainer}>
 
@@ -155,7 +164,7 @@ function HospitalMap() {
             renderItem={({ item }) => (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => {}}
+                onPress={() => onHospitalPress(item)}
                 style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
               >
                 <View style={styles.iconBox}>

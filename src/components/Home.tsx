@@ -93,7 +93,7 @@ function Home({ route }: Props) {
         </View>
 
         <View style={styles.tiles}>
-          <Pressable style={styles.tile} onPress={() => navigation.navigate('Main', { screen: 'HospitalMap' })}>
+          <Pressable style={styles.tile} onPress={() => navigation.navigate('Main', { screen: 'Hospitals' })}>
             <View style={styles.tileIcon}>
               <Hospital color="#FFFFFF" size={24} />
             </View>
