@@ -14,6 +14,7 @@ import EditProfile from './src/components/EditProfile';
 import ChangePassword from './src/components/ChangePassword';
 import MedicalInfo from './src/components/MedicalInfo';
 import Language from './src/components/Language';
+import HospitalRouteInfo from './src/components/HospitalRouteInfo';
 
 function App() {
   return (
@@ -21,12 +22,13 @@ function App() {
   );
 }
 
+
 const MainTabs = createBottomTabNavigator({
   tabBar: (props) => <BottomNav {...props} />,
   screenOptions: { headerShown: false },
   screens: {
     Home: Home,
-    HospitalMap: HospitalMap,
+    Hospitals: HospitalMap,
     FirstAid: FirstAid,
     Contacts: Contacts,
   },
@@ -55,6 +57,7 @@ const RootStack = createNativeStackNavigator({
     Profile: Profile,
     Main: MainTabs,
     Settings: SettingsTabs,
+    HospitalRouteInfo: HospitalRouteInfo,
   },
   screenOptions: {
     headerShown: false,
