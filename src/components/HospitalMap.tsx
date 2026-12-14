@@ -176,6 +176,7 @@ function HospitalMap() {
                   <View style={styles.chips}>
                     <View style={styles.distanceChip}>
                       <MapPin size={12} color={colors.teal} />
+                      <Text numberOfLines={2} ellipsizeMode="tail">{item.address}</Text>
                     </View>
                   </View>
                 </View>

@@ -89,20 +89,27 @@ function HospitalRouteInfo({ route }: Props) {
                   </GeoJSONSource>
                 ) }
               </MapLibreMap>
+            </View>
 
-              <View style={styles.sectionContainer}>
-                { status === "loading" && <Text>Finding route...</Text> }
-                { status === "success" && routeInfo && (
-                  <Text>{routeInfo.distanceKm.toFixed(1)}</Text>
-                ) }
-                { status === "error" && (
-                  <Text>Couldn't load the route. Try again.</Text>
-                ) }
-
-                <Pressable onPress={() => Linking.openURL(`google.navigation:q=${route.params.hospital?.lat},${route.params.hospital?.lng}`)} style={styles.navigateButton}>
-                    <Text style={{ color: "#FFFFFF" }}>Start Navigation</Text>
-                </Pressable>
+            <View style={styles.sectionContainer}>
+              <View style={styles.hospitalDescContainer}>
+                <Text style={styles.headerText}>{route.params.hospital?.name}</Text>
+                <Text>{route.params.hospital?.address || "No address available"}</Text>
               </View>
+
+              { status === "loading" && <Text>Finding route...</Text> }
+              { status === "success" && routeInfo && (
+                <View style={styles.hospitalRouteDescContainer}>
+                  <Text style={styles.headerText}>{routeInfo.durationMin} min</Text>
+                  <Text style={{ textAlignVertical: "bottom" }}>{routeInfo.distanceKm.toFixed(1)} km</Text>
+                </View>
+              ) }
+              { status === "error" && (
+                <Text>Couldn't load the route. Try again.</Text>
+              ) }
+              <Pressable onPress={() => Linking.openURL(`google.navigation:q=${route.params.hospital?.lat},${route.params.hospital?.lng}`)} style={styles.navigateButton}>
+                  <Text style={{ color: "#FFFFFF" }}>Start Navigation</Text>
+              </Pressable>
             </View>
         </View>
     )
@@ -110,61 +117,21 @@ function HospitalRouteInfo({ route }: Props) {
 
 const styles = StyleSheet.create({
 
+  hospitalDescContainer: {
+    paddingVertical: 10
+  },
+
+  hospitalRouteDescContainer: {
+    flexDirection: "row",
+    paddingVertical: 10,
+    columnGap: 5,
+  },
+
   navigateButton: {
     backgroundColor: "#0A7476",
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: 'center',
-  },
-
-  count: { fontSize: 13, fontWeight: '600', color: colors.muted },
-
-  statusText: { fontSize: 12, color: colors.muted },
-
-  errorText: { fontSize: 12, color: '#D92D20', marginVertical: 12 },
-
-  retryBtn: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    marginVertical: 12,
-    borderRadius: 12,
-    backgroundColor: colors.tealSoft,
-  },
-  retryText: { fontSize: 12, fontWeight: '700', color: colors.teal },
-
-  name: { fontSize: 15, fontWeight: '600', color: colors.navy },
-  chips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  distanceChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    backgroundColor: colors.tealSoft,
-  },
-
-  distanceText: { fontSize: 12, fontWeight: '600', color: colors.teal },
-
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   youPin: {
@@ -174,22 +141,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#2563EB", // blue, to tell it apart from hospital pins
     borderWidth: 2,
     borderColor: "white",
+    zIndex: 1,
   },
 
   header: { 
     minHeight: 64, 
-    paddingHorizontal: 4, 
-    marginVertical: 15,
+    paddingHorizontal: 20, 
+    marginVertical: 25,
     flexDirection: "row", 
     alignItems: "center",
     gap: 12,
     zIndex: 2,
+    backgroundColor: "transparent",
+    position: "absolute",
   },
 
   headerText: { 
     fontSize: 24, 
     fontWeight: "800", 
-    color: colors.navy 
+    color: colors.navy,
   },
 
   headerSubText: { 
@@ -214,7 +184,7 @@ const styles = StyleSheet.create({
   },
 
   mapContainer: { 
-    height: 320,
+    height: 500,
     overflow: "hidden",
     zIndex: 1,
   },
@@ -226,39 +196,21 @@ const styles = StyleSheet.create({
     backgroundColor: "#E11D48",
     borderWidth: 2,
     borderColor: "white",
+    zIndex: 1,
   },
 
   sectionContainer: {
     flex: 1,
-    marginVertical: 10,
-    padding: 8,
-  },
-
-  locationContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    marginVertical: 10,
-    padding: 8,
+    marginVertical: 100,
+    width: 355,
+    height: 350,
+    padding: 15,
+    zIndex: 3,
+    borderTopLeftRadius: 15,
+    borderTopRightRadius: 15,
+    position: "absolute",
+    top: 400,
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E11D48",
-    borderRadius: 10,
-  },
-
-  pressedBtn: {
-    backgroundColor: '#a5231a',
-    borderColor: '#D92D20',
-    borderWidth: 1,
-  },
-
-  submitBtn: {
-    flex: 1,
-    width: '100%',
-    padding: 20,
-    borderRadius: 10,
-    backgroundColor: '#D92D20',
-    alignItems: 'center',
-    marginBottom: 10,
   },
 
   backButton: {

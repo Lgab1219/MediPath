@@ -12,7 +12,29 @@ type OverpassResponse = {
   elements: OverpassElement[];
 };
 
-export type Hospital = { id: string; name: string; lat: number; lng: number };
+// Tag for hospital address
+type OsmTags = Record<string, string | undefined>;
+
+export type Hospital = { id: string; name: string; lat: number; lng: number; address: string; };
+
+// Combine separate tags into one full address of the hospital
+function buildAddress(tags: OsmTags = {}): string {
+  // Some mappers fill in one full-address tag, so use it if it exists
+  if (tags["addr:full"]) return tags["addr:full"];
+
+  const street = [tags["addr:housenumber"], tags["addr:street"]]
+    .filter(Boolean)
+    .join(" ");
+
+  return [
+    street,
+    tags["addr:suburb"] ?? tags["addr:barangay"],
+    tags["addr:city"] ?? tags["addr:municipality"],
+    tags["addr:province"],
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 export async function fetchNearbyHospitals(
   lat: number,
@@ -48,6 +70,7 @@ export async function fetchNearbyHospitals(
     .map((el: any) => ({
       id: `${el.type}/${el.id}`,
       name: el.tags?.name ?? "Unnamed hospital",
+      address: buildAddress(el.tags),
       // Nodes have lat/lon; ways and relations give a center point
       lat: el.lat ?? el.center?.lat,
       lng: el.lon ?? el.center?.lon,
