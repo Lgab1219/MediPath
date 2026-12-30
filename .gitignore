@@ -36,6 +36,9 @@ local.properties
 .kotlin/
 .env
 
+# keystore
+medipath-release-key.keystore
+
 # node.js
 #
 node_modules/
