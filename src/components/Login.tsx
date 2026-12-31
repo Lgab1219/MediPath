@@ -27,7 +27,7 @@ interface ApiError {
   error?: string;
 }
 
-const API_URL = 'http://192.168.1.11:3000';
+const API_URL = process.env.API_URL;
 
 function Login() {
   const [input, setInput] = useState<UserInput>({
@@ -70,7 +70,7 @@ function Login() {
       if (!response.ok) {
         throw new Error(
           data?.error ?? `Request failed (${response.status})`,
-        );
+	);
       }
 
       navigation.navigate('Main', { screen: 'Home', params: { full_name: data?.full_name ?? '' }});
